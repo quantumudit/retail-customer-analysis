@@ -24,14 +24,14 @@ Column definitions, data types, domain semantics, and transformation rules for t
 
 | Column | Pandas Dtype | Kind | Description & Edge Cases |
 | :--- | :--- | :--- | :--- |
-| `Invoice` | `object` (`str`) | Nominal ID | 6-digit invoice identifier uniquely assigned to each transaction. Prefixed with `'C'` for cancelled transactions (and `'A'` for rare bad-debt adjustments). |
-| `StockCode` | `object` (`str`) | Nominal ID | 5-digit product/item code uniquely assigned to each distinct SKU (occasionally followed by a letter suffix for color/variant, or non-merchandise codes such as `POST`, `M`, `DOT`). |
-| `Description` | `object` (`str`) | Text | Product (item) name. Contains minor nulls (`4,382` rows) on unattributed inventory adjustments. |
+| `Invoice` | `str` (`StringDtype`) | Nominal ID | 6-digit invoice identifier uniquely assigned to each transaction. Prefixed with `'C'` for cancelled transactions (and `'A'` for rare bad-debt adjustments). |
+| `StockCode` | `str` (`StringDtype`) | Nominal ID | 5-digit product/item code uniquely assigned to each distinct SKU (occasionally followed by a letter suffix for color/variant, or non-merchandise codes such as `POST`, `M`, `DOT`). |
+| `Description` | `str` (`StringDtype`) | Text | Product (item) name. Contains minor nulls (`4,382` rows) on unattributed inventory adjustments. |
 | `Quantity` | `int64` | Numeric | Units of the product purchased per transaction line. Negative on cancelled (`C*`) or inventory-damaged rows. |
-| `InvoiceDate` | `object` / `datetime64[ns]` | Timestamp | Date and time when the transaction was generated (`YYYY-MM-DD HH:MM:SS`). |
+| `InvoiceDate` | `str` / `datetime64[ns]` | Timestamp | Date and time when the transaction was generated (`YYYY-MM-DD HH:MM:SS`). |
 | `Price` | `float64` | Monetary (£) | Unit price per item in GBP (£). Occasionally `0.0` for promotional/complimentary items or negative on bad-debt rows. |
 | `Customer ID` | `float64` | Nominal ID | 5-digit integral identifier uniquely assigned to each customer (read as `float64` in raw CSVs due to `NaN` values). |
-| `Country` | `object` (`str`) | Categorical | Name of the country where the customer resides (predominantly `United Kingdom`, plus 40 international markets). |
+| `Country` | `str` (`StringDtype`) | Categorical | Name of the country where the customer resides (predominantly `United Kingdom`, plus 40 international markets). |
 
 ---
 

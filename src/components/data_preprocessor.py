@@ -1,9 +1,6 @@
-"""
-summary
-"""
+"""Data preprocessing component for cleaning and shaping retail transactions."""
 
-from os import listdir
-from os.path import dirname, join, normpath
+from pathlib import Path
 
 import pandas as pd
 
@@ -14,50 +11,45 @@ from src.utils.basic_utils import create_directories, read_yaml
 
 
 class DataPreprocessor:
-    """
-    summary
-    """
+    """Consolidates interim CSVs and produces cleaned and analysis-ready datasets."""
 
-    def __init__(self):
-        """
-        Initializes the DataIngestion class. Reads the configuration files.
-        """
-        # Read the configuration files
-        self.configs = read_yaml(CONFIGS).data_preprocessor
+    def __init__(self, config_path: str | Path = CONFIGS) -> None:
+        """Initialize input and output paths from ``conf/configs.yaml``."""
+        self.configs = read_yaml(config_path).data_preprocessor
+        self.interim_dir = Path(self.configs.interim_dir)
+        self.processed_path = Path(self.configs.processed_path)
+        self.final_path = Path(self.configs.final_path)
 
-        # Input data directory
-        self.interim_dir = normpath(self.configs.interim_dir)
-
-        # Output file path
-        self.processed_path = normpath(self.configs.processed_path)
-        self.final_path = normpath(self.configs.final_path)
-
-    def combine_data(self):
-        """_summary_
+    def combine_data(self) -> pd.DataFrame:
+        """Read and concatenate all interim CSV files in deterministic order.
 
         Raises:
-            CustomException: _description_
+            AppException: If no CSV files exist or reading/concatenation fails.
+
+        Returns:
+            Consolidated raw DataFrame across all interim sheets.
         """
         try:
-            dataframes = []
+            csv_files = sorted(self.interim_dir.glob("*.csv"))
+            if not csv_files:
+                raise FileNotFoundError(
+                    f"No interim CSV files found in: {self.interim_dir}"
+                )
 
-            # Iterate over the CSV files in the directory and save dataframes
-            logger.info("Reading individual CSV files")
-            for file in listdir(self.interim_dir):
-                if file.endswith(".csv"):
-                    csv_filepath = join(self.interim_dir, file)
-                    df = pd.read_csv(
-                        csv_filepath,
-                        header=0,
-                        encoding="utf-8",
-                        parse_dates=["InvoiceDate"],
-                    )
-                    dataframes.append(df)
+            logger.info("Reading {} interim CSV file(s)", len(csv_files))
+            dataframes = [
+                pd.read_csv(
+                    csv_filepath,
+                    header=0,
+                    encoding="utf-8",
+                    parse_dates=["InvoiceDate"],
+                    low_memory=False,
+                )
+                for csv_filepath in csv_files
+            ]
 
-            # Consolidate dataframes
-            logger.info("Combining all CSV files to create a consolidate dataframe")
-            consolidated_df = pd.concat(dataframes, ignore_index=True, axis=0)
-            return consolidated_df
+            logger.info("Combining interim CSV files into consolidated DataFrame")
+            return pd.concat(dataframes, ignore_index=True, axis=0)
         except AppException:
             raise
         except Exception as e:
@@ -66,30 +58,40 @@ class DataPreprocessor:
             raise err from e
 
     @staticmethod
-    def clean_data(df: pd.DataFrame) -> list[pd.DataFrame]:
-        """_summary_
+    def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Clean raw retail rows and derive the analysis-ready transaction table.
+
+        Transformations:
+            1. Drop rows containing any null value (primarily missing Customer ID).
+            2. Remove cancelled ('C*') or non-numeric adjustment invoices.
+            3. Split ``InvoiceDate`` into ``invoice_date`` and ``invoice_time``.
+            4. Cast column dtypes and normalize names to ``snake_case``.
+            5. Compute ``sales_amount = round(price * quantity, 2)`` and filter
+               to ``sales_amount > 0`` for the final analysis table.
 
         Args:
-            df (pd.DataFrame): _description_
+            df: Consolidated raw transaction DataFrame.
 
         Returns:
-            list[pd.DataFrame]: _description_
+            A ``(clean_df, analysis_df)`` tuple corresponding to the ``processed``
+            and ``final`` dataset layers.
         """
-        # Dropping any null rows
-        df = df.dropna(axis=0, how="any")
+        # 1. Drop rows with missing values
+        df = df.dropna(axis=0, how="any").copy()
 
-        # Drop cancelled transaction rows,i.e., "Invoice" value starts with "C"
-        cancelled_tranx_cond = df["Invoice"].str.startswith("C")
-        df = df[~cancelled_tranx_cond]
+        # 2. Exclude cancelled ('C*') and any non-numeric adjustment invoice codes
+        invoice_str = df["Invoice"].astype(str).str.strip()
+        df = df[
+            ~invoice_str.str.upper().str.startswith("C") & invoice_str.str.isdigit()
+        ].copy()
 
-        # Split "InvoiceDate" into invoice_date and invoice_time columns
-        df.loc[:, "invoice_date"] = df["InvoiceDate"].dt.date
-        df.loc[:, "invoice_time"] = df["InvoiceDate"].dt.time
-
-        # Drop "InvoiceDate" column
+        # 3. Ensure InvoiceDate is datetime, then split into calendar date and time
+        invoice_ts = pd.to_datetime(df["InvoiceDate"])
+        df["invoice_date"] = invoice_ts.dt.normalize()
+        df["invoice_time"] = invoice_ts.dt.time
         df = df.drop(columns="InvoiceDate")
 
-        # Fix datatype of columns
+        # 4. Cast column dtypes and rename to snake_case
         df = df.astype(
             {
                 "Invoice": "int32",
@@ -99,10 +101,7 @@ class DataPreprocessor:
                 "Country": "string",
                 "invoice_date": "datetime64[ns]",
             }
-        )
-
-        # Rename columns
-        df = df.rename(
+        ).rename(
             columns={
                 "Invoice": "invoice_no",
                 "StockCode": "stock_code",
@@ -114,8 +113,7 @@ class DataPreprocessor:
             }
         )
 
-        # Rearranged columns
-        rearranged_col_list = [
+        rearranged_cols = [
             "invoice_no",
             "stock_code",
             "customer_id",
@@ -126,24 +124,15 @@ class DataPreprocessor:
             "quantity",
             "price",
         ]
+        clean_df = df.reindex(columns=rearranged_cols).reset_index(drop=True)
 
-        df = df.reindex(rearranged_col_list, axis="columns")
-
-        # Reset index on clean dataset
-        clean_df = df.reset_index(drop=True)
-
-        # Preparing dataframe for data analysis
+        # 5. Build positive-revenue table for customer cohort and sales analysis
         analysis_df = clean_df.copy(deep=True)
-
-        # Create "sales_amount" column
-        analysis_df["sales_amount"] = round(
-            analysis_df["price"] * analysis_df["quantity"], 2
-        )
-
-        # Keep rows where sales_amount is greater than zero
+        analysis_df["sales_amount"] = (
+            analysis_df["price"] * analysis_df["quantity"]
+        ).round(2)
         analysis_df = analysis_df[analysis_df["sales_amount"] > 0]
 
-        # Keep required columns only
         analysis_cols = [
             "invoice_no",
             "customer_id",
@@ -152,35 +141,43 @@ class DataPreprocessor:
             "quantity",
             "sales_amount",
         ]
-        analysis_df = analysis_df[analysis_cols]
+        analysis_df = analysis_df[analysis_cols].reset_index(drop=True)
 
-        # Reset index on analysis dataset
-        analysis_df = analysis_df.reset_index(drop=True)
+        return clean_df, analysis_df
 
-        return [clean_df, analysis_df]
-
-    def save_processed_data(self):
-        """_summary_
+    def save_processed_data(self) -> tuple[Path, Path]:
+        """Run consolidation and cleaning, saving processed and final CSVs.
 
         Raises:
-            CustomException: _description_
-        """
-        # Create directory if not exist
-        create_directories([dirname(self.processed_path), dirname(self.final_path)])
+            AppException: If combining, cleaning, or writing CSV files fails.
 
-        # Combine the dataframes
+        Returns:
+            Tuple of ``(processed_path, final_path)`` written to disk.
+        """
+        create_directories([self.processed_path.parent, self.final_path.parent])
         combined_df = self.combine_data()
+
         try:
-            # Preprocess the dataframes
-            logger.info("Preprocessing the consolidated dataframes")
+            logger.info(
+                "Cleaning consolidated DataFrame ({:,} raw rows)", len(combined_df)
+            )
             clean_df, final_df = self.clean_data(combined_df)
 
-            # Save dataframes as CSV files
-            logger.info("Saving the clean and transformed datasets as CSV files")
+            logger.info(
+                "Writing processed ({:,} rows) and final ({:,} rows) CSVs",
+                len(clean_df),
+                len(final_df),
+            )
             clean_df.to_csv(
                 self.processed_path, index=False, encoding="utf-8", header=True
             )
             final_df.to_csv(self.final_path, index=False, encoding="utf-8", header=True)
+            logger.success(
+                "Saved processed -> {} | final -> {}",
+                self.processed_path,
+                self.final_path,
+            )
+            return self.processed_path, self.final_path
         except AppException:
             raise
         except Exception as e:

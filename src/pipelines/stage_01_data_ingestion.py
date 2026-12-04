@@ -1,4 +1,4 @@
-"""WIP"""
+"""Stage 01 pipeline: downloads and extracts raw retail data into interim CSVs."""
 
 from src.components.data_ingestion import DataIngestion
 from src.exceptions import AppException
@@ -6,17 +6,10 @@ from src.logger import logger
 
 
 class DataIngestionPipeline:
-    """_summary_"""
+    """Orchestrates Stage 01 data download and worksheet extraction."""
 
-    def __init__(self):
-        pass
-
-    def main(self):
-        """_summary_
-
-        Raises:
-            CustomException: _description_
-        """
+    def main(self) -> None:
+        """Execute data download and Excel-to-CSV extraction."""
         try:
             logger.info("Data ingestion started")
             data_ingestion = DataIngestion()
@@ -36,8 +29,7 @@ if __name__ == "__main__":
 
     try:
         logger.info(">>>>>> {} started <<<<<<", STAGE_NAME)
-        obj = DataIngestionPipeline()
-        obj.main()
+        DataIngestionPipeline().main()
         logger.success(">>>>>> {} completed <<<<<<\n\nx==========x", STAGE_NAME)
     except AppException:
         raise

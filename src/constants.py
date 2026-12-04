@@ -1,12 +1,6 @@
-"""
-This module contains various constants that can be used in python scripts.
-It contains the following:
+"""Project-wide file path constants."""
 
-Constants:
-- CONFIGS: The path to the configuration file.
-"""
+from pathlib import Path
 
-from os.path import normpath
-
-# Configuration file paths
-CONFIGS = normpath("conf/configs.yaml")
+CONFIGS = Path("conf/configs.yaml")
+SCHEMA = Path("conf/schema.yaml")

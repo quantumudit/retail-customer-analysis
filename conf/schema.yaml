@@ -1,9 +1,9 @@
 data_columns:
-  Invoice: object
-  StockCode: object
-  Description: object
+  Invoice: str
+  StockCode: str
+  Description: str
   Quantity: int64
-  InvoiceDate: object
+  InvoiceDate: str
   Price: float64
   Customer ID: float64
-  Country: object
+  Country: str

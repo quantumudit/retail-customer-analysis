@@ -1,10 +1,8 @@
-"""
-summary
-"""
+"""Data ingestion component for downloading and extracting the retail dataset."""
 
 import csv
 import re
-from os.path import dirname, exists, join, normpath
+from pathlib import Path
 
 import httpx
 from openpyxl import load_workbook
@@ -16,55 +14,61 @@ from src.utils.basic_utils import create_directories, read_yaml, unzip_file
 
 
 class DataIngestion:
-    """
-    summary
-    """
+    """Downloads the UCI Online Retail II archive and exports sheets to CSV."""
 
-    def __init__(self):
-        """
-        Initializes the DataIngestion class. Reads the configuration files.
-        """
-        # Read the configuration files
-        self.configs = read_yaml(CONFIGS).data_ingestion
+    def __init__(self, config_path: str | Path = CONFIGS) -> None:
+        """Initialize ingestion settings from the YAML configuration file."""
+        self.configs = read_yaml(config_path).data_ingestion
 
-        # Source data configs
-        self.data_url = self.configs.data_url
-        self.user_agent = self.configs.user_agent
-        self.timeout = self.configs.timeout
-        self.download_status = self.configs.download_status
+        # Source data settings
+        self.data_url: str = self.configs.data_url
+        self.user_agent: str = self.configs.user_agent
+        self.timeout: int = self.configs.timeout
+        self.download_status: bool = bool(self.configs.download_status)
 
-        # Output directories & filepath
-        self.external_filepath = normpath(self.configs.external_path)
-        self.raw_dir = normpath(self.configs.raw_dir)
-        self.interim_dir = normpath(self.configs.interim_dir)
+        # Output paths
+        self.external_filepath = Path(self.configs.external_path)
+        self.raw_dir = Path(self.configs.raw_dir)
+        self.interim_dir = Path(self.configs.interim_dir)
 
-    def download_data(self):
-        """_summary_
+    def download_data(self) -> Path:
+        """Download the source ZIP archive if missing or forced by config.
 
         Raises:
-            CustomException: _description_
+            AppException: If the HTTP request or file write fails.
+
+        Returns:
+            Path to the downloaded (or cached) external ZIP archive.
         """
         try:
-            if not exists(self.external_filepath) or self.download_status:
-                # Create directory if not exist
-                create_directories([dirname(self.external_filepath)])
+            if not self.external_filepath.exists() or self.download_status:
+                create_directories([self.external_filepath.parent])
+                headers = {
+                    "User-Agent": self.user_agent,
+                    "accept-language": "en-US",
+                }
 
-                # Construct header
-                headers = {"User-Agent": self.user_agent, "accept-language": "en-US"}
-
-                # Download and save the data
-                logger.info("File download started")
+                logger.info("Downloading dataset from {}", self.data_url)
                 with httpx.stream(
-                    "GET", self.data_url, headers=headers, timeout=self.timeout
+                    "GET",
+                    self.data_url,
+                    headers=headers,
+                    timeout=self.timeout,
+                    follow_redirects=True,
                 ) as response:
-                    with open(self.external_filepath, "wb") as file:
+                    response.raise_for_status()
+                    with self.external_filepath.open("wb") as file:
                         for chunk in response.iter_bytes():
                             file.write(chunk)
-                logger.success("File downloaded successfully")
+                logger.success(
+                    "Dataset downloaded successfully: {}", self.external_filepath
+                )
             else:
                 logger.info(
-                    "The {} already exists. Skipping download", self.external_filepath
+                    "Archive already exists at {}. Skipping download.",
+                    self.external_filepath,
                 )
+            return self.external_filepath
         except AppException:
             raise
         except Exception as e:
@@ -72,44 +76,54 @@ class DataIngestion:
             err.log()
             raise err from e
 
-    def save_dataset(self):
-        """_summary_
+    def save_dataset(self) -> list[Path]:
+        """Unzip the raw Excel workbook and stream each worksheet into a CSV file.
 
         Raises:
-            CustomException: _description_
+            AppException: If no `.xlsx` file is found or CSV export fails.
+
+        Returns:
+            List of paths to the exported interim CSV files.
         """
         try:
-            # Create directory if not exist
             create_directories([self.raw_dir, self.interim_dir])
 
-            # Unzip the file
-            logger.info("Unzipping the downloaded file")
+            logger.info("Unzipping archive: {}", self.external_filepath)
             unzipped_files = unzip_file(
                 zipfile_path=self.external_filepath, unzip_dir=self.raw_dir
             )
-            excel_file = [file for file in unzipped_files if file.endswith(".xlsx")][0]
-            logger.info("File unzipped. Excel file saved at: {}", excel_file)
+            excel_files = [f for f in unzipped_files if f.lower().endswith(".xlsx")]
+            if not excel_files:
+                raise FileNotFoundError(
+                    f"No .xlsx workbook found in {self.raw_dir} after extraction."
+                )
 
-            # Load excel file & extract sheet names
-            logger.info("Loading the excel file")
-            excel_filepath = join(self.raw_dir, excel_file)
-            workbook = load_workbook(excel_filepath)
-            sheet_names = workbook.sheetnames
-            logger.info("Excel file loaded successfully.")
-            # Iterate over sheets and save data as CSV files
-            for sheet_name in sheet_names:
-                logger.info("Writing {} sheet into CSV file", sheet_name)
-                csv_filename = re.sub(r"[\s-]", "_", sheet_name.lower())
-                csv_filepath = join(self.interim_dir, f"{csv_filename}.csv")
+            excel_filepath = self.raw_dir / excel_files[0]
+            logger.info("Loading Excel workbook: {}", excel_filepath)
+            workbook = load_workbook(excel_filepath, read_only=True)
+            saved_csvs: list[Path] = []
+            try:
+                for sheet_name in workbook.sheetnames:
+                    csv_stem = re.sub(r"[\s-]+", "_", sheet_name.strip().lower())
+                    csv_filepath = self.interim_dir / f"{csv_stem}.csv"
 
-                worksheet = workbook[sheet_name]
+                    logger.info(
+                        "Exporting worksheet '{}' -> {}", sheet_name, csv_filepath
+                    )
+                    worksheet = workbook[sheet_name]
+                    with csv_filepath.open("w", newline="", encoding="utf-8") as cf:
+                        writer = csv.writer(cf)
+                        for row in worksheet.iter_rows(values_only=True):
+                            writer.writerow(row)
 
-                with open(csv_filepath, "w", newline="", encoding="utf-8") as cf:
-                    writer = csv.writer(cf)
-                    for row in worksheet.iter_rows(values_only=True):
-                        writer.writerow(row)
-                logger.success("{} Sheet data written successfully", sheet_name)
-                logger.info("CSV file saved at: {}", csv_filepath)
+                    saved_csvs.append(csv_filepath)
+                    logger.success(
+                        "Saved worksheet '{}' to {}", sheet_name, csv_filepath
+                    )
+            finally:
+                workbook.close()
+
+            return saved_csvs
         except AppException:
             raise
         except Exception as e:

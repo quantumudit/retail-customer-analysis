@@ -1,13 +1,8 @@
-"""
-This module provides utility functions for handling files and directories.
-It includes functions for reading YAML files, CSV files, creating directories
-and writing to CSV files. The functions are designed to handle exceptions and
-log relevant information for debugging purposes.
-"""
+"""Shared filesystem and YAML configuration utilities."""
 
 import zipfile
-from os import listdir, makedirs
-from os.path import normpath
+from collections.abc import Iterable
+from pathlib import Path
 
 import yaml
 from box import Box
@@ -16,70 +11,68 @@ from src.exceptions import AppException
 from src.logger import logger
 
 
-def read_yaml(yaml_path: str) -> Box:
-    """
-    This function reads a YAML file from the provided path and returns
-    its content as a Box object.
+def read_yaml(yaml_path: str | Path) -> Box:
+    """Read a YAML file and return its contents as a dot-accessible Box.
 
     Args:
-        yaml_path (str): The path to the YAML file to be read.
+        yaml_path: Path to the YAML configuration file.
 
     Raises:
-        CustomException: If there is any error while reading the file or
-        loading its content, a CustomException is raised with the original
-        exception as its argument.
+        AppException: If the file cannot be read, is empty, or is invalid YAML.
 
     Returns:
-        Box: The content of the YAML file, loaded into a Box object for
-        easy access and manipulation.
+        Parsed YAML mapping wrapped in a Box instance.
     """
+    resolved_path = Path(yaml_path)
     try:
-        yaml_path = normpath(yaml_path)
-        with open(yaml_path, encoding="utf-8") as yf:
-            content = Box(yaml.safe_load(yf))
-            logger.info("yaml file: {} loaded successfully", yaml_path)
-            return content
+        with resolved_path.open("r", encoding="utf-8") as yf:
+            raw_content = yaml.safe_load(yf)
+        if not isinstance(raw_content, dict):
+            raise ValueError(f"YAML file must contain a mapping: {resolved_path}")
+        content = Box(raw_content)
+        logger.info("YAML file loaded successfully: {}", resolved_path)
+        return content
     except Exception as e:
-        err = AppException(f"Failed to read YAML file: {yaml_path}", original=e)
+        err = AppException(f"Failed to read YAML file: {resolved_path}", original=e)
         err.log()
         raise err from e
 
 
-def create_directories(dir_paths: list, verbose=True) -> None:
-    """
-    This function creates directories at the specified paths.
+def create_directories(dir_paths: Iterable[str | Path], verbose: bool = True) -> None:
+    """Create one or more directories (including parents) if they do not exist.
 
     Args:
-        dir_paths (list): A list of directory paths where directories need
-        to be created.
-        verbose (bool, optional): If set to True, the function will log
-        a message for each directory it creates. Defaults to True.
+        dir_paths: Iterable of directory paths to create.
+        verbose: Whether to log each created/verified directory path.
     """
     for path in dir_paths:
-        makedirs(normpath(path), exist_ok=True)
+        resolved = Path(path)
+        resolved.mkdir(parents=True, exist_ok=True)
         if verbose:
-            logger.info("created directory at: {}", path)
+            logger.info("Directory ensured at: {}", resolved)
 
 
-def unzip_file(zipfile_path: str, unzip_dir: str) -> str:
-    """
-    Unzips a file to a specified directory.
+def unzip_file(zipfile_path: str | Path, unzip_dir: str | Path) -> list[str]:
+    """Extract all members of a ZIP archive into the target directory.
 
     Args:
-        zipfile_path (str): The path to the zip file.
-        unzip_dir (str): The directory where the files will be extracted.
+        zipfile_path: Path to the source .zip file.
+        unzip_dir: Destination directory for extracted files.
+
+    Raises:
+        AppException: If the archive is missing, corrupt, or extraction fails.
 
     Returns:
-        str: A list of the names of the extracted files.
+        Sorted list of filenames present in ``unzip_dir`` after extraction.
     """
-    zipfile_path = normpath(zipfile_path)
-    unzip_dir = normpath(unzip_dir)
+    src_zip = Path(zipfile_path)
+    dest_dir = Path(unzip_dir)
     try:
-        with zipfile.ZipFile(zipfile_path, "r") as zf:
-            zf.extractall(path=unzip_dir)
-        unzipped_files = listdir(unzip_dir)
-        return unzipped_files
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(src_zip, "r") as zf:
+            zf.extractall(path=dest_dir)
+        return sorted(item.name for item in dest_dir.iterdir())
     except Exception as e:
-        err = AppException(f"Failed to unzip file: {zipfile_path}", original=e)
+        err = AppException(f"Failed to unzip file: {src_zip}", original=e)
         err.log()
         raise err from e

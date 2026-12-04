@@ -1,4 +1,4 @@
-"""WIP"""
+"""Stage 03 pipeline: cleans interim CSVs into processed and final datasets."""
 
 from src.components.data_preprocessor import DataPreprocessor
 from src.exceptions import AppException
@@ -6,17 +6,10 @@ from src.logger import logger
 
 
 class DataPreprocessorPipeline:
-    """_summary_"""
+    """Orchestrates Stage 03 consolidation, cleaning, and feature derivation."""
 
-    def __init__(self):
-        pass
-
-    def main(self):
-        """_summary_
-
-        Raises:
-            CustomException: _description_
-        """
+    def main(self) -> None:
+        """Execute transaction cleaning and export processed/final CSVs."""
         try:
             logger.info("Data preprocessing started")
             preprocessor = DataPreprocessor()
@@ -35,8 +28,7 @@ if __name__ == "__main__":
 
     try:
         logger.info(">>>>>> {} started <<<<<<", STAGE_NAME)
-        obj = DataPreprocessorPipeline()
-        obj.main()
+        DataPreprocessorPipeline().main()
         logger.success(">>>>>> {} completed <<<<<<\n\nx==========x", STAGE_NAME)
     except AppException:
         raise
