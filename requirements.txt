@@ -1,9 +1,12 @@
 httpx
+loguru
 matplotlib
 numpy
 openpyxl
 pandas
+pendulum
 pyarrow
 python-box
 pyyaml
+rich
 seaborn
