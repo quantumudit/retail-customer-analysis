@@ -4,6 +4,7 @@ It includes functions for reading YAML files, CSV files, creating directories
 and writing to CSV files. The functions are designed to handle exceptions and
 log relevant information for debugging purposes.
 """
+
 import zipfile
 from os import listdir, makedirs
 from os.path import normpath
@@ -11,7 +12,7 @@ from os.path import normpath
 import yaml
 from box import Box
 
-from src.exception import CustomException
+from src.exceptions import AppException
 from src.logger import logger
 
 
@@ -34,13 +35,14 @@ def read_yaml(yaml_path: str) -> Box:
     """
     try:
         yaml_path = normpath(yaml_path)
-        with open(yaml_path, "r", encoding="utf-8") as yf:
+        with open(yaml_path, encoding="utf-8") as yf:
             content = Box(yaml.safe_load(yf))
-            logger.info("yaml file: %s loaded successfully", yaml_path)
+            logger.info("yaml file: {} loaded successfully", yaml_path)
             return content
     except Exception as e:
-        logger.error(CustomException(e))
-        raise CustomException(e) from e
+        err = AppException(f"Failed to read YAML file: {yaml_path}", original=e)
+        err.log()
+        raise err from e
 
 
 def create_directories(dir_paths: list, verbose=True) -> None:
@@ -56,7 +58,7 @@ def create_directories(dir_paths: list, verbose=True) -> None:
     for path in dir_paths:
         makedirs(normpath(path), exist_ok=True)
         if verbose:
-            logger.info("created directory at: %s", path)
+            logger.info("created directory at: {}", path)
 
 
 def unzip_file(zipfile_path: str, unzip_dir: str) -> str:
@@ -78,5 +80,6 @@ def unzip_file(zipfile_path: str, unzip_dir: str) -> str:
         unzipped_files = listdir(unzip_dir)
         return unzipped_files
     except Exception as e:
-        logger.error(CustomException(e))
-        raise CustomException(e) from e
+        err = AppException(f"Failed to unzip file: {zipfile_path}", original=e)
+        err.log()
+        raise err from e

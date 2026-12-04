@@ -8,7 +8,7 @@ from os.path import dirname, join, normpath
 import pandas as pd
 
 from src.constants import CONFIGS
-from src.exception import CustomException
+from src.exceptions import AppException
 from src.logger import logger
 from src.utils.basic_utils import create_directories, read_yaml
 
@@ -58,9 +58,12 @@ class DataPreprocessor:
             logger.info("Combining all CSV files to create a consolidate dataframe")
             consolidated_df = pd.concat(dataframes, ignore_index=True, axis=0)
             return consolidated_df
+        except AppException:
+            raise
         except Exception as e:
-            logger.error(CustomException(e))
-            raise CustomException(e) from e
+            err = AppException("Failed to combine interim CSV files", original=e)
+            err.log()
+            raise err from e
 
     @staticmethod
     def clean_data(df: pd.DataFrame) -> list[pd.DataFrame]:
@@ -178,6 +181,9 @@ class DataPreprocessor:
                 self.processed_path, index=False, encoding="utf-8", header=True
             )
             final_df.to_csv(self.final_path, index=False, encoding="utf-8", header=True)
+        except AppException:
+            raise
         except Exception as e:
-            logger.error(CustomException(e))
-            raise CustomException(e) from e
+            err = AppException("Failed to clean and save processed data", original=e)
+            err.log()
+            raise err from e

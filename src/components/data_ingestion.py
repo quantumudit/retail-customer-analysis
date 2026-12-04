@@ -10,7 +10,7 @@ import httpx
 from openpyxl import load_workbook
 
 from src.constants import CONFIGS
-from src.exception import CustomException
+from src.exceptions import AppException
 from src.logger import logger
 from src.utils.basic_utils import create_directories, read_yaml, unzip_file
 
@@ -60,14 +60,17 @@ class DataIngestion:
                     with open(self.external_filepath, "wb") as file:
                         for chunk in response.iter_bytes():
                             file.write(chunk)
-                logger.info("File downloaded successfully")
+                logger.success("File downloaded successfully")
             else:
                 logger.info(
-                    "The %s already exists. Skipping download", self.external_filepath
+                    "The {} already exists. Skipping download", self.external_filepath
                 )
+        except AppException:
+            raise
         except Exception as e:
-            logger.error(CustomException(e))
-            raise CustomException(e) from e
+            err = AppException("Dataset download failed", original=e)
+            err.log()
+            raise err from e
 
     def save_dataset(self):
         """_summary_
@@ -85,7 +88,7 @@ class DataIngestion:
                 zipfile_path=self.external_filepath, unzip_dir=self.raw_dir
             )
             excel_file = [file for file in unzipped_files if file.endswith(".xlsx")][0]
-            logger.info("File unzipped. Excel file saved at: %s", excel_file)
+            logger.info("File unzipped. Excel file saved at: {}", excel_file)
 
             # Load excel file & extract sheet names
             logger.info("Loading the excel file")
@@ -95,7 +98,7 @@ class DataIngestion:
             logger.info("Excel file loaded successfully.")
             # Iterate over sheets and save data as CSV files
             for sheet_name in sheet_names:
-                logger.info("Writing %s sheet into CSV file", sheet_name)
+                logger.info("Writing {} sheet into CSV file", sheet_name)
                 csv_filename = re.sub(r"[\s-]", "_", sheet_name.lower())
                 csv_filepath = join(self.interim_dir, f"{csv_filename}.csv")
 
@@ -105,8 +108,11 @@ class DataIngestion:
                     writer = csv.writer(cf)
                     for row in worksheet.iter_rows(values_only=True):
                         writer.writerow(row)
-                logger.info("%s Sheet data written successfully", sheet_name)
-                logger.info("CSV file saved at: %s", csv_filepath)
+                logger.success("{} Sheet data written successfully", sheet_name)
+                logger.info("CSV file saved at: {}", csv_filepath)
+        except AppException:
+            raise
         except Exception as e:
-            logger.error(CustomException(e))
-            raise CustomException(e) from e
+            err = AppException("Failed to extract and save dataset", original=e)
+            err.log()
+            raise err from e

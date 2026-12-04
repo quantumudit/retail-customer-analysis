@@ -2,8 +2,7 @@
 summary
 """
 
-
-from src.exception import CustomException
+from src.exceptions import AppException
 from src.logger import logger
 from src.pipelines.stage_01_data_ingestion import DataIngestionPipeline
 from src.pipelines.stage_03_data_preprocessor import DataPreprocessorPipeline
@@ -11,21 +10,27 @@ from src.pipelines.stage_03_data_preprocessor import DataPreprocessorPipeline
 STAGE_NAME = "Data Ingestion stage"
 
 try:
-    logger.info(">>>>>> %s started <<<<<<", STAGE_NAME)
+    logger.info(">>>>>> {} started <<<<<<", STAGE_NAME)
     obj = DataIngestionPipeline()
     obj.main()
-    logger.info(">>>>>> %s completed <<<<<<\n\nx==========x", STAGE_NAME)
+    logger.success(">>>>>> {} completed <<<<<<\n\nx==========x", STAGE_NAME)
+except AppException:
+    raise
 except Exception as e:
-    logger.error(CustomException(e))
-    raise CustomException(e) from e
+    err = AppException(f"{STAGE_NAME} failed", original=e)
+    err.log()
+    raise err from e
 
 STAGE_NAME = "Data Preprocessor Stage"
 
 try:
-    logger.info(">>>>>> %s started <<<<<<", STAGE_NAME)
+    logger.info(">>>>>> {} started <<<<<<", STAGE_NAME)
     obj = DataPreprocessorPipeline()
     obj.main()
-    logger.info(">>>>>> %s completed <<<<<<\n\nx==========x", STAGE_NAME)
+    logger.success(">>>>>> {} completed <<<<<<\n\nx==========x", STAGE_NAME)
+except AppException:
+    raise
 except Exception as e:
-    logger.error(CustomException(e))
-    raise CustomException(e) from e
+    err = AppException(f"{STAGE_NAME} failed", original=e)
+    err.log()
+    raise err from e

@@ -1,7 +1,7 @@
-"""WIP
-"""
+"""WIP"""
+
 from src.components.data_preprocessor import DataPreprocessor
-from src.exception import CustomException
+from src.exceptions import AppException
 from src.logger import logger
 
 
@@ -21,20 +21,26 @@ class DataPreprocessorPipeline:
             logger.info("Data preprocessing started")
             preprocessor = DataPreprocessor()
             preprocessor.save_processed_data()
-            logger.info("Data preprocessing completed successfully")
+            logger.success("Data preprocessing completed successfully")
+        except AppException:
+            raise
         except Exception as excp:
-            logger.error(CustomException(excp))
-            raise CustomException(excp) from excp
+            err = AppException("Data preprocessing pipeline failed", original=excp)
+            err.log()
+            raise err from excp
 
 
 if __name__ == "__main__":
     STAGE_NAME = "Data Preprocessor Stage"
 
     try:
-        logger.info(">>>>>> %s started <<<<<<", STAGE_NAME)
+        logger.info(">>>>>> {} started <<<<<<", STAGE_NAME)
         obj = DataPreprocessorPipeline()
         obj.main()
-        logger.info(">>>>>> %s completed <<<<<<\n\nx==========x", STAGE_NAME)
+        logger.success(">>>>>> {} completed <<<<<<\n\nx==========x", STAGE_NAME)
+    except AppException:
+        raise
     except Exception as e:
-        logger.error(CustomException(e))
-        raise CustomException(e) from e
+        err = AppException(f"{STAGE_NAME} failed", original=e)
+        err.log()
+        raise err from e
