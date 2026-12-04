@@ -1,29 +1,28 @@
-[tool.poetry]
+[project]
 name = "retail-customer-analysis"
 version = "0.1.0"
 description = "The project is about performing various customer analytics"
-authors = ["Udit Kumar Chatterjee <quantumudit@gmail.com>"]
-license = "NC-SA"
 readme = "README.md"
+authors = [
+    { name = "Udit Kumar Chatterjee", email = "quantumudit@gmail.com" },
+]
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.29.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "openpyxl>=3.1.5",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "python-box>=8.1.0",
+    "pyyaml>=6.0.4",
+    "seaborn>=0.13.2",
+]
 
-[tool.poetry.dependencies]
-python = "^3.10"
-ucimlrepo = "^0.0.3"
-numpy = "^1.26.4"
-pandas = "^2.2.0"
-matplotlib = "^3.8.2"
-seaborn = "^0.13.2"
-python-box = "^7.1.1"
-pyyaml = "^6.0.1"
-httpx = "^0.26.0"
-openpyxl = "^3.1.2"
-pyarrow = "^15.0.0"
-
-
-[tool.poetry.group.dev.dependencies]
-ipykernel = "^6.29.0"
-pre-commit = "^3.6.0"
-
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

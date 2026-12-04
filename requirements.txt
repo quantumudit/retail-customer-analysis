@@ -1,0 +1,9 @@
+httpx
+matplotlib
+numpy
+openpyxl
+pandas
+pyarrow
+python-box
+pyyaml
+seaborn
