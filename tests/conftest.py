@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.logger import LOG_FILE_PATH, logger
+from rca.shared.logger import LOG_FILE_PATH, logger
 
 
 @pytest.fixture(scope="session", autouse=True)

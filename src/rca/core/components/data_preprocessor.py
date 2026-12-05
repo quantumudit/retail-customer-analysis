@@ -4,17 +4,18 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.constants import CONFIGS
-from src.exceptions import AppException
-from src.logger import logger
-from src.utils.basic_utils import create_directories, read_yaml
+from rca.shared.config import read_yaml
+from rca.shared.constants import CONFIGS
+from rca.shared.exceptions import AppException
+from rca.shared.helpers import create_directories
+from rca.shared.logger import logger
 
 
 class DataPreprocessor:
     """Consolidates interim CSVs and produces cleaned and analysis-ready datasets."""
 
     def __init__(self, config_path: str | Path = CONFIGS) -> None:
-        """Initialize input and output paths from ``conf/configs.yaml``."""
+        """Initialize input and output paths from ``config/configs.yaml``."""
         self.configs = read_yaml(config_path).data_preprocessor
         self.interim_dir = Path(self.configs.interim_dir)
         self.processed_path = Path(self.configs.processed_path)

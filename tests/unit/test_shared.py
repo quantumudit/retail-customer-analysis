@@ -1,12 +1,20 @@
-"""Unit tests for shared utilities and custom exception handling."""
+"""Unit tests for shared config, helper utilities, constants, and exceptions."""
 
 import zipfile
 from pathlib import Path
 
 import pytest
 
-from src.exceptions import AppException, error_details, format_traceback
-from src.utils.basic_utils import create_directories, read_yaml, unzip_file
+from rca.shared.config import read_yaml
+from rca.shared.constants import CONFIGS, PROJECT_ROOT, SCHEMA
+from rca.shared.exceptions import AppException, error_details, format_traceback
+from rca.shared.helpers import create_directories, unzip_file
+
+
+def test_default_config_and_schema_paths_exist() -> None:
+    assert PROJECT_ROOT.is_dir()
+    assert CONFIGS.is_file()
+    assert SCHEMA.is_file()
 
 
 def test_read_yaml_returns_box(tmp_path: Path) -> None:

@@ -1,8 +1,8 @@
 """Stage 03 pipeline: cleans interim CSVs into processed and final datasets."""
 
-from src.components.data_preprocessor import DataPreprocessor
-from src.exceptions import AppException
-from src.logger import logger
+from rca.core.components.data_preprocessor import DataPreprocessor
+from rca.shared.exceptions import AppException
+from rca.shared.logger import logger
 
 
 class DataPreprocessorPipeline:

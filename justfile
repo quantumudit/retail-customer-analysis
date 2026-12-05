@@ -1,7 +1,6 @@
 set shell := ["pwsh", "-NoLogo", "-NoProfile", "-c"]
 
 # Environment variables applied to all recipes
-export PYTHONPATH := "."
 export PYTHONIOENCODING := "utf-8"
 
 # Default recipe - shows available commands when you run just with no args
@@ -10,7 +9,7 @@ default:
 
 # Run the main ETL pipeline
 run:
-    uv run python main.py
+    uv run rca-etl
 
 # Run linter
 lint:

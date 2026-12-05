@@ -1,8 +1,8 @@
 """Stage 01 pipeline: downloads and extracts raw retail data into interim CSVs."""
 
-from src.components.data_ingestion import DataIngestion
-from src.exceptions import AppException
-from src.logger import logger
+from rca.core.components.data_ingestion import DataIngestion
+from rca.shared.exceptions import AppException
+from rca.shared.logger import logger
 
 
 class DataIngestionPipeline:

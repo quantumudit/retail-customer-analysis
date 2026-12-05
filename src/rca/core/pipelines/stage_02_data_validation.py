@@ -1,8 +1,8 @@
 """Stage 02 pipeline: validates interim CSV schemas before preprocessing."""
 
-from src.components.data_validation import DataValidation
-from src.exceptions import AppException
-from src.logger import logger
+from rca.core.components.data_validation import DataValidation
+from rca.shared.exceptions import AppException
+from rca.shared.logger import logger
 
 
 class DataValidationPipeline:

@@ -2,11 +2,11 @@
 
 from typing import Protocol
 
-from src.exceptions import AppException
-from src.logger import logger
-from src.pipelines.stage_01_data_ingestion import DataIngestionPipeline
-from src.pipelines.stage_02_data_validation import DataValidationPipeline
-from src.pipelines.stage_03_data_preprocessor import DataPreprocessorPipeline
+from rca.core.pipelines.stage_01_data_ingestion import DataIngestionPipeline
+from rca.core.pipelines.stage_02_data_validation import DataValidationPipeline
+from rca.core.pipelines.stage_03_data_preprocessor import DataPreprocessorPipeline
+from rca.shared.exceptions import AppException
+from rca.shared.logger import logger
 
 
 class PipelineStage(Protocol):

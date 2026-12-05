@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.constants import CONFIGS, SCHEMA
-from src.exceptions import AppException
-from src.logger import logger
-from src.utils.basic_utils import read_yaml
+from rca.shared.config import read_yaml
+from rca.shared.constants import CONFIGS, SCHEMA
+from rca.shared.exceptions import AppException
+from rca.shared.logger import logger
 
 
 class DataValidation:
-    """Validates interim retail CSV files against ``conf/schema.yaml``."""
+    """Validates interim retail CSV files against ``config/schema.yaml``."""
 
     def __init__(
         self,
