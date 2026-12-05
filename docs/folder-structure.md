@@ -40,7 +40,7 @@ retail-customer-analysis/
 │       ├── shared/                        # Cross-cutting modules (zero framework deps)
 │       │   ├── __init__.py
 │       │   ├── config.py                  # read_yaml() + Pydantic Settings (.env + YAML)
-│       │   ├── fs.py                      # create_directories(), unzip_file(), file ops
+│       │   ├── helpers.py                 # create_directories(), unzip_file(), shared helpers
 │       │   ├── logger.py                  # Timezone-aware Loguru + Rich logger setup
 │       │   ├── exceptions.py              # AppException hierarchy & error formatting
 │       │   └── constants.py               # Repository root paths & global constants
@@ -151,7 +151,7 @@ Instead, every helper function is **named by topic** and **placed in the narrowe
 
 | Helper Dependency Profile | Target Location | Example Topic Modules |
 | :--- | :--- | :--- |
-| **Pure Python / stdlib / YAML** (used across 2+ layers) | `src/rca/shared/` | `fs.py` (directories, zip), `dates.py` (`pendulum` helpers), `strings.py`, `decorators.py` |
+| **Pure Python / stdlib / YAML** (used across 2+ layers) | `src/rca/shared/` | `helpers.py` (directories, zip, general helpers), `dates.py` (`pendulum`), `strings.py`, `decorators.py` |
 | **Pandas / NumPy / PyArrow** | `src/rca/core/` | `io.py` (Parquet/CSV/Excel I/O), `dataframe.py` (dtype optimization, column cleaning) |
 | **FastAPI / HTTP / Auth** | `src/rca/api/` | `dependencies.py`, `pagination.py`, `security.py` |
 | **Typer / Rich Terminal UI** | `src/rca/cli/` | `formatters.py` (Rich tables, progress spinners), `prompts.py` |
@@ -166,7 +166,7 @@ Instead, every helper function is **named by topic** and **placed in the narrowe
 ### Python Package Layers (`src/rca/`)
 
 - **`src/rca/shared/` — Cross-Cutting Foundation**
-  - Houses `logger.py`, `exceptions.py`, `constants.py`, `config.py`, and `fs.py` (migrated from `src/utils/basic_utils.py`).
+  - Houses `logger.py`, `exceptions.py`, `constants.py`, `config.py`, and `helpers.py` (migrated from `src/utils/basic_utils.py`).
   - **Strict invariant:** Must never import from `core`, `agents`, `api`, or `cli`, nor depend on web/CLI frameworks (`fastapi`, `typer`).
 - **`src/rca/core/` — Domain, ETL & Analytics Engine**
   - Pure business logic completely agnostic to how it is invoked (HTTP request, CLI command, AI agent tool, or Jupyter notebook).
@@ -223,7 +223,7 @@ flowchart TD
     API --> CORE
     AGENTS -- "Tool Calls" --> CORE
     CORE -- "Writes" --> DATA
-    API -.-> SHARED["rca.shared (config, fs, logger, exceptions)"]
+    API -.-> SHARED["rca.shared (config, helpers, logger, exceptions)"]
     CLI -.-> SHARED
     AGENTS -.-> SHARED
     CORE -.-> SHARED
@@ -237,19 +237,19 @@ flowchart TD
 
 ---
 
-## 5. Migration Map (Current Repo → Target Layout)
+## 5. Phase 1 Migration Map (Completed)
 
-When executing Phase 1 of the refactor, existing files map cleanly to the target structure as follows:
+Phase 1 migrated the initial repository layout into the `src/rca/` and `config/` foundation as follows:
 
-| Current Path | Target Path | Notes |
+| Previous Path | Current Path | Notes |
 | :--- | :--- | :--- |
-| `conf/configs.yaml` | `config/configs.yaml` | Rename `conf/` → `config/` |
-| `conf/schema.yaml` | `config/schema.yaml` | Update path constant in `constants.py` |
-| `src/constants.py` | `src/rca/shared/constants.py` | Point `CONFIG_FILE_PATH` to `config/` |
-| `src/exceptions.py` | `src/rca/shared/exceptions.py` | Unchanged behavior, new `rca.shared` import |
-| `src/logger.py` | `src/rca/shared/logger.py` | Unchanged behavior, new `rca.shared` import |
-| `src/utils/basic_utils.py` (`read_yaml`) | `src/rca/shared/config.py` | Combine with `pydantic-settings` when ready |
-| `src/utils/basic_utils.py` (`create_directories`, `unzip_file`) | `src/rca/shared/fs.py` | Remove `src/utils/` folder |
+| `conf/configs.yaml` | `config/configs.yaml` | Renamed `conf/` → `config/` |
+| `conf/schema.yaml` | `config/schema.yaml` | Anchored via `PROJECT_ROOT` in `constants.py` |
+| `src/constants.py` | `src/rca/shared/constants.py` | Exposes `PROJECT_ROOT`, `CONFIGS`, and `SCHEMA` |
+| `src/exceptions.py` | `src/rca/shared/exceptions.py` | Unchanged behavior, `rca.shared` import |
+| `src/logger.py` | `src/rca/shared/logger.py` | Unchanged behavior, `rca.shared` import |
+| `src/utils/basic_utils.py` (`read_yaml`) | `src/rca/shared/config.py` | Ready to pair with `pydantic-settings` |
+| `src/utils/basic_utils.py` (`create_directories`, `unzip_file`) | `src/rca/shared/helpers.py` | Removed `src/utils/` folder |
 | `src/components/*.py` | `src/rca/core/components/*.py` | Pure ETL step implementations |
 | `src/pipelines/*.py` | `src/rca/core/pipelines/*.py` | Stage 01–03 orchestrators |
-| `main.py` | `src/rca/cli/commands/pipeline.py` | Replaced by `rca pipeline run` CLI entrypoint |
+| `main.py` | `src/rca/core/pipelines/runner.py` | Exposed as `rca-etl` until Typer `rca` CLI is added |

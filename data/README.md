@@ -60,8 +60,8 @@ Run the full ingestion and preprocessing pipeline from the repository root:
 ```powershell
 just run
 # or directly via uv:
-uv run python main.py
+uv run rca-etl
 ```
 
-- All target subdirectories (`external/`, `raw/`, `interim/`, `processed/`, `final/`) are created automatically via [`conf/configs.yaml`](../conf/configs.yaml).
-- If `data/external/online_retail_ii.zip` already exists locally and `download_status: False` in [`conf/configs.yaml`](../conf/configs.yaml), the network download is skipped and downstream files are regenerated from the cached archive. Set `download_status: True` (or delete `data/external/online_retail_ii.zip`) to force a fresh download.
+- All target subdirectories (`external/`, `raw/`, `interim/`, `processed/`, `final/`) are created automatically via [`config/configs.yaml`](../config/configs.yaml).
+- If `data/external/online_retail_ii.zip` already exists locally and `download_status: False` in [`config/configs.yaml`](../config/configs.yaml), the network download is skipped and downstream files are regenerated from the cached archive. Set `download_status: True` (or delete `data/external/online_retail_ii.zip`) to force a fresh download.

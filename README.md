@@ -17,11 +17,11 @@ flowchart LR
     FIN --> NB["Cohort & Retention Analytics<br/>(Jupyter Notebooks)"]
 ```
 
-1. **Stage 01 — Data Ingestion** ([`src/pipelines/stage_01_data_ingestion.py`](./src/pipelines/stage_01_data_ingestion.py), [`src/components/data_ingestion.py`](./src/components/data_ingestion.py))
+1. **Stage 01 — Data Ingestion** ([`src/rca/core/pipelines/stage_01_data_ingestion.py`](./src/rca/core/pipelines/stage_01_data_ingestion.py), [`src/rca/core/components/data_ingestion.py`](./src/rca/core/components/data_ingestion.py))
    - Streams `online+retail+ii.zip` over HTTPS via `httpx` (cached when already downloaded), extracts `online_retail_II.xlsx`, and exports each yearly worksheet (`Year 2009-2010`, `Year 2010-2011`) to `data/interim/*.csv`.
-2. **Stage 02 — Data Validation** ([`src/pipelines/stage_02_data_validation.py`](./src/pipelines/stage_02_data_validation.py), [`src/components/data_validation.py`](./src/components/data_validation.py))
-   - Validates every interim CSV against [`conf/schema.yaml`](./conf/schema.yaml) for non-empty row counts, exact column names, and compatible pandas data types.
-3. **Stage 03 — Data Preprocessing** ([`src/pipelines/stage_03_data_preprocessor.py`](./src/pipelines/stage_03_data_preprocessor.py), [`src/components/data_preprocessor.py`](./src/components/data_preprocessor.py))
+2. **Stage 02 — Data Validation** ([`src/rca/core/pipelines/stage_02_data_validation.py`](./src/rca/core/pipelines/stage_02_data_validation.py), [`src/rca/core/components/data_validation.py`](./src/rca/core/components/data_validation.py))
+   - Validates every interim CSV against [`config/schema.yaml`](./config/schema.yaml) for non-empty row counts, exact column names, and compatible pandas data types.
+3. **Stage 03 — Data Preprocessing** ([`src/rca/core/pipelines/stage_03_data_preprocessor.py`](./src/rca/core/pipelines/stage_03_data_preprocessor.py), [`src/rca/core/components/data_preprocessor.py`](./src/rca/core/components/data_preprocessor.py))
    - Concatenates interim sheets, drops unattributed guest rows (`Customer ID` null) and cancelled/adjustment invoices (`C*`, `A*`), splits `InvoiceDate` into date and time, standardizes column names and dtypes (`data/processed/online_retail_data.csv`), and derives positive-revenue transactions (`sales_amount > 0`) in `data/final/online_retail.csv`.
 
 For complete dataset lineage, directory layout, and column-by-column definitions across all three stages, see **[`data/README.md`](./data/README.md)** and **[`data/DICTIONARY.md`](./data/DICTIONARY.md)**.
@@ -46,38 +46,44 @@ For complete dataset lineage, directory layout, and column-by-column definitions
 
 ```text
 retail-customer-analysis/
-├── .agents/skills/                  # Workspace AI agent skills (commit, lint, notebook refactor)
-├── conf/
-│   ├── configs.yaml                 # Pipeline URLs, flags, and stage file paths
-│   └── schema.yaml                  # Expected interim CSV columns and dtypes
+├── .agents/skills/                        # Workspace AI agent skills (commit, lint, notebook refactor)
+├── config/
+│   ├── configs.yaml                       # Pipeline URLs, flags, and stage file paths
+│   └── schema.yaml                        # Expected interim CSV columns and dtypes
 ├── data/
-│   ├── README.md                    # Dataset provenance, ASCII tree, and pipeline lineage
-│   └── DICTIONARY.md                # Raw, processed, and final column schemas & rules
+│   ├── README.md                          # Dataset provenance, ASCII tree, and pipeline lineage
+│   └── DICTIONARY.md                      # Raw, processed, and final column schemas & rules
 ├── docs/
-│   └── folder-structure.md          # Detailed target architecture & directory guide
+│   └── folder-structure.md                # Detailed target architecture & directory guide
 ├── notebooks/
 │   ├── 01_data_ingestion_analysis.ipynb   # Workbook inspection, EDA quality audit & cleaning
 │   └── 02_customer_analysis.ipynb         # Monthly cohort retention, churn & maturity analysis
-├── reports/                         # Generated analytical exports / reports
-├── src/
-│   ├── components/
-│   │   ├── data_ingestion.py        # Stage 01 download, unzip, and Excel-to-CSV export
-│   │   ├── data_validation.py       # Stage 02 schema and dtype verification
-│   │   └── data_preprocessor.py     # Stage 03 cleaning and feature derivation
-│   ├── pipelines/
-│   │   ├── stage_01_data_ingestion.py
-│   │   ├── stage_02_data_validation.py
-│   │   └── stage_03_data_preprocessor.py
-│   ├── utils/
-│   │   └── basic_utils.py           # YAML Box loader, directory creation, and ZIP helper
-│   ├── constants.py                 # Config and schema Path constants
-│   ├── exceptions.py                # AppException and traceback utilities
-│   └── logger.py                    # Timezone-aware Loguru + Rich console/file logger
-├── tests/                           # Pytest unit and end-to-end pipeline tests
-├── justfile                         # Task runner recipes (run, lint, format, test, clear-logs)
-├── main.py                          # Sequential 3-stage ETL pipeline entrypoint
-├── pyproject.toml                   # Project metadata, dependencies, Ruff & Pytest config
-└── uv.lock                          # Deterministic dependency lockfile
+├── reports/                               # Generated analytical exports / reports
+├── src/                                   # Packaging container (NO __init__.py)
+│   └── rca/                               # Installable Python package (`from rca...`)
+│       ├── shared/
+│       │   ├── config.py                  # YAML Box configuration loader
+│       │   ├── constants.py               # Project root, config, and schema Path constants
+│       │   ├── exceptions.py              # AppException and traceback utilities
+│       │   ├── helpers.py                 # Directory creation and ZIP archive helpers
+│       │   └── logger.py                  # Timezone-aware Loguru + Rich console/file logger
+│       └── core/
+│           ├── components/
+│           │   ├── data_ingestion.py      # Stage 01 download, unzip, and Excel-to-CSV export
+│           │   ├── data_validation.py     # Stage 02 schema and dtype verification
+│           │   └── data_preprocessor.py   # Stage 03 cleaning and feature derivation
+│           └── pipelines/
+│               ├── runner.py              # Sequential 3-stage ETL entrypoint (`rca-etl`)
+│               ├── stage_01_data_ingestion.py
+│               ├── stage_02_data_validation.py
+│               └── stage_03_data_preprocessor.py
+├── tests/
+│   ├── conftest.py
+│   ├── unit/                              # Shared utilities, validation, and stage runner tests
+│   └── integration/                       # End-to-end 3-stage ETL pipeline tests
+├── justfile                               # Task runner recipes (run, lint, format, test, clear-logs)
+├── pyproject.toml                         # Package build (`uv_build`), `rca-etl` script, Ruff & Pytest
+└── uv.lock                                # Deterministic dependency lockfile
 ```
 
 ### Target Platform Layout (Planned Roadmap)
@@ -92,7 +98,7 @@ retail-customer-analysis/
 ├── docs/                                  # Architecture decisions & folder-structure.md
 ├── src/                                   # Packaging root (NO __init__.py)
 │   └── rca/                               # Root Python package (`from rca...`)
-│       ├── shared/                        # Cross-cutting (config.py, fs.py, logger.py, exceptions.py, constants.py)
+│       ├── shared/                        # Cross-cutting (config.py, helpers.py, logger.py, exceptions.py, constants.py)
 │       ├── core/                          # Pure domain logic (io.py, components/, pipelines/, analytics/)
 │       ├── agents/                        # AI orchestration (prompts/, tools/, workflows/)
 │       ├── api/                           # FastAPI backend (app.py, dependencies.py, middleware.py, schemas/, routers/)
@@ -132,8 +138,8 @@ uv run just pre-commit-install
 
 ```powershell
 uv run just run
-# or directly:
-uv run python main.py
+# or directly via the installed script:
+uv run rca-etl
 ```
 
 This downloads the UCI dataset (if not already cached in `data/external/`), extracts and validates the interim CSVs, and generates `data/processed/online_retail_data.csv` and `data/final/online_retail.csv`. Structured logs are written to both the terminal and `logs/<YYYY_MM_DD_HH_mm_ss>.log`.
@@ -144,7 +150,7 @@ Run `uv run just` (or `just` with `.venv` activated) to list all recipes:
 
 | Command | Description |
 | :--- | :--- |
-| `uv run just run` | Execute the full 3-stage ETL pipeline (`main.py`) |
+| `uv run just run` | Execute the full 3-stage ETL pipeline (`rca-etl`) |
 | `uv run just check` | Run Ruff linter followed by Ruff formatter |
 | `uv run just lint` / `lint-fix` | Check (or auto-fix) lint rules across Python files and notebooks |
 | `uv run just format` | Format Python modules and Jupyter notebooks with Ruff |

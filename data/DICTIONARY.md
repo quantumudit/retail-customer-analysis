@@ -18,7 +18,7 @@ Column definitions, data types, domain semantics, and transformation rules for t
 
 - **Files:** `data/raw/online_retail_II.xlsx`, `data/interim/year_2009_2010.csv`, `data/interim/year_2010_2011.csv`
 - **Volume:** `1,067,371` total rows (`525,461` + `541,910`) × `8` columns
-- **Validation config:** [`conf/schema.yaml`](../conf/schema.yaml)
+- **Validation config:** [`config/schema.yaml`](../config/schema.yaml)
 
 > **Naming note:** The UCI webpage documentation uses Online Retail I column labels (`InvoiceNo`, `UnitPrice`, `CustomerID`), whereas the actual Online Retail II workbook headers are `Invoice`, `Price`, and `Customer ID` as listed below.
 
@@ -39,7 +39,7 @@ Column definitions, data types, domain semantics, and transformation rules for t
 
 - **File:** `data/processed/online_retail_data.csv`
 - **Volume:** `805,620` rows × `9` columns
-- **Component:** [`src/components/data_preprocessor.py`](../src/components/data_preprocessor.py) (`DataPreprocessor.clean_data`)
+- **Component:** [`src/rca/core/components/data_preprocessor.py`](../src/rca/core/components/data_preprocessor.py) (`DataPreprocessor.clean_data`)
 
 ### Transformations Applied
 1. Drop any row containing null values (`dropna(how="any")`), removing unattributed guest transactions (`Customer ID` null).
@@ -65,7 +65,7 @@ Column definitions, data types, domain semantics, and transformation rules for t
 
 - **File:** `data/final/online_retail.csv`
 - **Volume:** `805,531` rows × `6` columns
-- **Component:** [`src/components/data_preprocessor.py`](../src/components/data_preprocessor.py) (`DataPreprocessor.clean_data`)
+- **Component:** [`src/rca/core/components/data_preprocessor.py`](../src/rca/core/components/data_preprocessor.py) (`DataPreprocessor.clean_data`)
 
 ### Transformations Applied
 1. Compute line-item revenue: `sales_amount = round(price * quantity, 2)`.
