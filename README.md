@@ -42,6 +42,8 @@ For complete dataset lineage, directory layout, and column-by-column definitions
 
 ## Repository Structure
 
+### Current Layout
+
 ```text
 retail-customer-analysis/
 ├── .agents/skills/                  # Workspace AI agent skills (commit, lint, notebook refactor)
@@ -51,6 +53,8 @@ retail-customer-analysis/
 ├── data/
 │   ├── README.md                    # Dataset provenance, ASCII tree, and pipeline lineage
 │   └── DICTIONARY.md                # Raw, processed, and final column schemas & rules
+├── docs/
+│   └── folder-structure.md          # Detailed target architecture & directory guide
 ├── notebooks/
 │   ├── 01_data_ingestion_analysis.ipynb   # Workbook inspection, EDA quality audit & cleaning
 │   └── 02_customer_analysis.ipynb         # Monthly cohort retention, churn & maturity analysis
@@ -74,6 +78,37 @@ retail-customer-analysis/
 ├── main.py                          # Sequential 3-stage ETL pipeline entrypoint
 ├── pyproject.toml                   # Project metadata, dependencies, Ruff & Pytest config
 └── uv.lock                          # Deterministic dependency lockfile
+```
+
+### Target Platform Layout (Planned Roadmap)
+
+As the project expands to include a **FastAPI** backend, **Typer + Rich** CLI, **AI Agents**, **Next.js + OpenUI** frontend/chatbot, and **Power BI** dashboards, the repository is migrating to the layout below. See **[`docs/folder-structure.md`](./docs/folder-structure.md)** for a full breakdown of every directory's role, dependency rules, utility placement strategy, and migration mapping.
+
+```text
+retail-customer-analysis/
+├── .agents/skills/                        # Workspace AI coding-agent skills
+├── .github/                               # GitHub Actions CI/CD (ci-python.yml, ci-ui.yml, dependabot.yml)
+├── config/                                # Declarative configs (configs.yaml, schema.yaml, agents.yaml)
+├── docs/                                  # Architecture decisions & folder-structure.md
+├── src/                                   # Packaging root (NO __init__.py)
+│   └── rca/                               # Root Python package (`from rca...`)
+│       ├── shared/                        # Cross-cutting (config.py, fs.py, logger.py, exceptions.py, constants.py)
+│       ├── core/                          # Pure domain logic (io.py, components/, pipelines/, analytics/)
+│       ├── agents/                        # AI orchestration (prompts/, tools/, workflows/)
+│       ├── api/                           # FastAPI backend (app.py, dependencies.py, middleware.py, schemas/, routers/)
+│       └── cli/                           # Typer + Rich CLI (`rca ...` — app.py, formatters.py, commands/)
+├── ui/                                    # Next.js frontend + OpenUI chatbot (src/app/, components/, lib/)
+├── bi/
+│   └── powerbi/                           # Version-controlled Power BI Project (.pbip, .Report/, .SemanticModel/)
+├── data/                                  # Local data lakehouse (external/, raw/, interim/, processed/, final/)
+├── notebooks/                             # Numbered research & EDA notebooks
+├── reports/                               # Generated static outputs (figures/, exports/)
+├── tests/                                 # Automated tests (unit/, integration/)
+├── deploy/                                # Container configs (Dockerfile.api, Dockerfile.ui, docker-compose.yml)
+├── logs/                                  # Git-ignored runtime logs
+├── justfile                               # Unified task runner (`just api`, `just ui`, `just test`)
+├── pyproject.toml                         # Single Python config + `[project.scripts]` (`rca = "rca.cli.app:app"`)
+└── README.md
 ```
 
 ---
