@@ -88,30 +88,35 @@ retail-customer-analysis/
 
 ### Target Platform Layout (Planned Roadmap)
 
-As the project expands to include a **FastAPI** backend, **Typer + Rich** CLI, **AI Agents**, **Next.js + OpenUI** frontend/chatbot, and **Power BI** dashboards, the repository is migrating to the layout below. See **[`docs/folder-structure.md`](./docs/folder-structure.md)** for a full breakdown of every directory's role, dependency rules, utility placement strategy, and migration mapping.
+As the project expands to include a **FastAPI** backend, **Typer + Rich** CLI, **Textual** TUI, **AI Agents**, **Next.js + OpenUI** frontend/chatbot, and **Power BI** dashboards, the repository follows the reference blueprint below (adopting layers progressively as needed). See **[`docs/folder-structure.md`](./docs/folder-structure.md)** for a full breakdown of every directory's role, `application/` & `infrastructure/` patterns, dependency rules, and progressive adoption stages.
 
 ```text
 retail-customer-analysis/
 ├── .agents/skills/                        # Workspace AI coding-agent skills
 ├── .github/                               # GitHub Actions CI/CD (ci-python.yml, ci-ui.yml, dependabot.yml)
-├── config/                                # Declarative configs (configs.yaml, schema.yaml, agents.yaml)
-├── docs/                                  # Architecture decisions & folder-structure.md
+├── config/                                # Non-secret declarative configs (configs.yaml, schema.yaml, agents.yaml)
+├── docs/                                  # Architecture guides, ADRs & folder-structure.md
 ├── src/                                   # Packaging root (NO __init__.py)
 │   └── rca/                               # Root Python package (`from rca...`)
 │       ├── shared/                        # Cross-cutting (config.py, helpers.py, logger.py, exceptions.py, constants.py)
-│       ├── core/                          # Pure domain logic (io.py, components/, pipelines/, analytics/)
-│       ├── agents/                        # AI orchestration (prompts/, tools/, workflows/)
+│       ├── core/                          # Pure domain logic (components/, pipelines/, analytics/)
+│       ├── application/                   # Use-case coordination (ports/, schemas/, services/)
+│       ├── infrastructure/                # External adapters (storage/, persistence/, llm/, cache/)
+│       ├── agents/                        # AI orchestration (prompts/, tools/, workflows/, memory/, guardrails/)
 │       ├── api/                           # FastAPI backend (app.py, dependencies.py, middleware.py, schemas/, routers/)
-│       └── cli/                           # Typer + Rich CLI (`rca ...` — app.py, formatters.py, commands/)
+│       ├── cli/                           # Typer + Rich CLI (`rca ...` — app.py, formatters.py, commands/)
+│       └── tui/                           # Textual + Rich TUI (`rca tui` — app.py, screens/, widgets/, styles/, services/)
 ├── ui/                                    # Next.js frontend + OpenUI chatbot (src/app/, components/, lib/)
 ├── bi/
 │   └── powerbi/                           # Version-controlled Power BI Project (.pbip, .Report/, .SemanticModel/)
-├── data/                                  # Local data lakehouse (external/, raw/, interim/, processed/, final/)
+├── data/                                  # Local dev data workspace (external/, raw/, interim/, processed/, final/)
 ├── notebooks/                             # Numbered research & EDA notebooks
 ├── reports/                               # Generated static outputs (figures/, exports/)
-├── tests/                                 # Automated tests (unit/, integration/)
+├── tests/                                 # Automated tests (unit/, integration/, e2e/)
 ├── deploy/                                # Container configs (Dockerfile.api, Dockerfile.ui, docker-compose.yml)
 ├── logs/                                  # Git-ignored runtime logs
+├── .env                                   # Git-ignored local secrets & environment overrides
+├── .env.example                           # Committed template of required environment variables
 ├── justfile                               # Unified task runner (`just api`, `just ui`, `just test`)
 ├── pyproject.toml                         # Single Python config + `[project.scripts]` (`rca = "rca.cli.app:app"`)
 └── README.md
